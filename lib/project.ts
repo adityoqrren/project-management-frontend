@@ -1,4 +1,4 @@
-import { Member, MemberTaskSummary, Project, ProjectCreation, ProjectResponse, Role } from "@/types/project";
+import { Member, MemberTaskSummary, Project, ProjectCreation, ProjectResponse, ProjectWorkloadResponse, Role } from "@/types/project";
 import { apiFetch } from "./api";
 import { mapProjectResponseToProject } from "./mappers/projectMapper";
 
@@ -201,6 +201,12 @@ export async function getProjectStatistics(
     statistics: ProjectStatistics;
   }>(
     `/api/projects/${projectId}/statistics`
+  );
+}
+
+export async function getProjectWorkload(projectId: string) {
+  return apiFetch<ProjectWorkloadResponse>(
+    `/api/projects/${projectId}/workload`
   );
 }
 

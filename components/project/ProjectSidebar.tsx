@@ -7,11 +7,11 @@ import { usePathname } from "next/navigation"
 import { useEffect, useState } from "react"
 
 interface ProjectSidebarProps {
-  onMenuClicked : () => void
+  onMenuClicked: () => void
 }
 
 export default function ProjectSidebar(
-  {onMenuClicked} : ProjectSidebarProps
+  { onMenuClicked }: ProjectSidebarProps
 ) {
   const pathname = usePathname();
 
@@ -36,6 +36,11 @@ export default function ProjectSidebar(
     {
       name: "Team",
       href: `${base}/team`,
+      visible: true,
+    },
+    {
+      name: "Workload",
+      href: `${base}/workload`,
       visible: true,
     },
     {
@@ -76,10 +81,9 @@ export default function ProjectSidebar(
                 onClick={onMenuClicked}
                 className={`
                   px-3 py-2 rounded-md text-sm
-                  ${
-                    active
-                      ? "bg-gray-200 font-medium"
-                      : "hover:bg-gray-100"
+                  ${active
+                    ? "bg-gray-200 font-medium"
+                    : "hover:bg-gray-100"
                   }
                 `}
               >

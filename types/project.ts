@@ -72,3 +72,43 @@ export type DashboardProject = {
   name: string;
   role: string;
 };
+
+// Workload Member
+export type WorkloadDistributionMember = {
+  memberId: string;
+  name: string;
+  taskCount: number;
+  percentage: number;
+};
+
+export type WorkloadStatusMember = {
+  memberId: string;
+  name: string;
+  todo: number;
+  inProgress: number;
+  done: number;
+};
+
+export type ProjectWorkload = {
+  distribution: {
+    totalTasks: number;
+    members: WorkloadDistributionMember[];
+    unassigned: {
+      taskCount: number;
+      percentage: number;
+    };
+  };
+  status: {
+    members: WorkloadStatusMember[];
+    unassigned: {
+      todo: number;
+      inProgress: number;
+      done: number;
+    };
+  };
+};
+
+export type ProjectWorkloadResponse = {
+  status: string;
+  data: ProjectWorkload;
+};
