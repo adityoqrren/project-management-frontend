@@ -625,6 +625,7 @@ export default function TaskDetailForm({
               <div className="lg:hidden">
                 <TaskActivityTabs
                   taskId={task.id}
+                  projectId={task.project.id}
                   canManageTask={canManageTask}
                   isReadOnly={isReadOnly}
                 />
@@ -635,6 +636,7 @@ export default function TaskDetailForm({
                 {/* Comments will be implemented here */}
                 <CommentsSection
                   taskId={task.id}
+                  projectId={task.project.id}
                   canManageTask={canManageTask}
                   isReadOnly={isReadOnly}
                 />

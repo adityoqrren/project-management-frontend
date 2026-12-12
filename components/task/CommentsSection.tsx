@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { InfiniteData, useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { InfiniteData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/context/AuthContext";
 import {
+  CommentPayload,
   createTaskComment,
   deleteTaskComment,
   getTaskComments,
@@ -12,9 +13,13 @@ import {
 } from "@/lib/taskcomment";
 import CommentItem from "./CommentItem";
 import ConfirmDialog from "../ui/ConfirmDialog";
+import { getProjectMembers } from "@/lib/project";
+import MentionTextarea, { MentionDraft } from "./MentionTextArea";
+import { ToastType, useToast } from "@/context/ToastContext";
 
 interface CommentsSectionProps {
   taskId: string;
+  projectId: string;
   canManageTask: boolean;
   isReadOnly: boolean;
 }
@@ -23,13 +28,16 @@ const COMMENT_LIMIT = 3;
 
 export default function CommentsSection({
   taskId,
+  projectId,
   canManageTask,
   isReadOnly,
 }: CommentsSectionProps) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
+  const { showToast } = useToast();
 
   const [content, setContent] = useState("");
+  const [mentions, setMentions] = useState<MentionDraft[]>([]);
 
   const [deleteCommentId, setDeleteCommentId] =
     useState<string | null>(null);
@@ -58,68 +66,79 @@ export default function CommentsSection({
     enabled: !!taskId,
   });
 
+  const { data: membersResponse } = useQuery({
+    queryKey: ["projectMembers", projectId],
+    queryFn: () => getProjectMembers(projectId),
+    enabled: Boolean(projectId),
+  });
+
+  const projectMembers = (membersResponse?.data ?? [])
+    .filter((member) => member.isActive)
+    .map((member) => ({
+      userId: member.userId,
+      name: member.name,
+      username: member.username,
+      photoProfile: member.photoProfile,
+      isActive: member.isActive,
+    }));
+
   const createMutation = useMutation({
-    mutationFn: (commentContent: string) =>
-      createTaskComment(taskId, commentContent),
+    mutationFn: (payload: CommentPayload) =>
+      createTaskComment(taskId, payload),
 
     onSuccess: (response) => {
       const newComment = response.data;
 
-      // (optimistic update) auto add newest comment to the top without refetch and pagination changes
-      queryClient.setQueryData<InfiniteData<GetTaskCommentsApiResponse>>(
+      queryClient.setQueryData(
         ["taskComments", taskId],
-        (oldData) => {
-          if (!oldData) {
-            return oldData;
-          }
+        (oldData: InfiniteData<GetTaskCommentsApiResponse> | undefined) => {
+          if (!oldData) return oldData;
+
+          const firstPage = oldData.pages[0];
 
           return {
             ...oldData,
-            pages: oldData.pages.map((page, index) => {
-              if (index !== 0) {
-                return page;
-              }
-
-              return {
-                ...page,
-                data: [
-                  newComment,
-                  ...page.data,
-                ],
-                pagination: {
-                  ...page.pagination,
-                  total: page.pagination.total + 1,
-                },
-              };
-            }),
+            pages: oldData.pages.map((page, index) =>
+              index === 0
+                ? {
+                  ...page,
+                  data: [newComment, ...page.data],
+                  pagination: {
+                    ...page.pagination,
+                    total: page.pagination.total + 1,
+                  },
+                }
+                : page
+            ),
           };
         }
       );
 
       setContent("");
+      setMentions([]);
+    },
+
+    onError: (error) => {
+      console.error(error);
+      showToast("Failed to create comment", ToastType.error);
     },
   });
 
   const updateMutation = useMutation({
     mutationFn: ({
       commentId,
-      content,
+      payload,
     }: {
       commentId: string;
-      content: string;
-    }) =>
-      updateTaskComment(
-        taskId,
-        commentId,
-        content
-      ),
+      payload: CommentPayload;
+    }) => updateTaskComment(taskId, commentId, payload),
 
     onSuccess: (response) => {
       const updatedComment = response.data;
 
-      queryClient.setQueryData<InfiniteData<GetTaskCommentsApiResponse>>(
+      queryClient.setQueryData(
         ["taskComments", taskId],
-        (oldData) => {
+        (oldData: InfiniteData<GetTaskCommentsApiResponse> | undefined) => {
           if (!oldData) return oldData;
 
           return {
@@ -135,6 +154,11 @@ export default function CommentsSection({
           };
         }
       );
+    },
+
+    onError: (error) => {
+      console.error(error);
+      showToast("Failed to update comment", ToastType.error);
     },
   });
 
@@ -171,23 +195,39 @@ export default function CommentsSection({
 
   const handleSubmit = () => {
     if (isReadOnly) return;
+
+    const leadingWhitespace = content.length - content.trimStart().length;
     const trimmedContent = content.trim();
 
     if (!trimmedContent || createMutation.isPending) {
       return;
     }
 
-    createMutation.mutate(trimmedContent);
+    const payload: CommentPayload = {
+      content: trimmedContent,
+      mentions: mentions
+        .map((mention) => ({
+          userId: mention.userId,
+          startIndex: mention.startIndex - leadingWhitespace,
+          endIndex: mention.endIndex - leadingWhitespace,
+        }))
+        .filter(
+          (mention) =>
+            mention.startIndex >= 0 &&
+            mention.endIndex <= trimmedContent.length
+        ),
+    };
+
+    createMutation.mutate(payload);
   };
 
   const handleUpdate = (
     commentId: string,
-    newContent: string
+    payload: CommentPayload
   ) => {
-    if (isReadOnly) return;
     updateMutation.mutate({
       commentId,
-      content: newContent,
+      payload,
     });
   };
 
@@ -223,28 +263,30 @@ export default function CommentsSection({
         {/* Write comment */}
         {!isReadOnly && (
           <div className="mt-6 mx-1">
-            <textarea
+            <MentionTextarea
               value={content}
-              onChange={(event) =>
-                setContent(event.target.value)
-              }
-              rows={3}
+              mentions={mentions}
+              members={projectMembers}
+              onChange={(nextValue, nextMentions) => {
+                setContent(nextValue);
+                setMentions(nextMentions);
+              }}
               placeholder="Write a comment..."
+              rows={3}
               disabled={createMutation.isPending}
               className="
-              w-full
-              resize-none
-              rounded-md
-              border
-              px-3
-              py-2
-              text-sm
-              placeholder:text-gray-400
-              focus:outline-none
-              focus:ring-2
-              focus:ring-blue-400
-              disabled:bg-gray-100
-            "
+                w-full
+                resize-none
+                rounded-md
+                border
+                px-3
+                py-2
+                text-sm
+                focus:outline-none
+                focus:ring-2
+                focus:ring-blue-400
+                disabled:bg-gray-100
+              "
             />
 
             <div className="mt-2 flex justify-end">
@@ -328,6 +370,7 @@ export default function CommentsSection({
                       comment={comment}
                       currentUserId={user?.id}
                       canManageTask={canManageTask}
+                      members={projectMembers}
                       isReadOnly={isReadOnly}
                       onUpdate={handleUpdate}
                       onDelete={handleDelete}

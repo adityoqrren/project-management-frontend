@@ -1,21 +1,50 @@
 import { apiFetch } from "@/lib/api";
 import { appendQueryParam } from "./utils";
 
+
+export interface CommentUser {
+  id: string;
+  name: string;
+  username: string;
+  email?: string;
+}
+
+export interface CommentMention {
+  id: string;
+  userId: string;
+  username: string;
+  name: string;
+  profilePicture: string | null;
+  startIndex: number;
+  endIndex: number;
+}
+
+export type CommentMentionInput = {
+  userId: string;
+  startIndex: number;
+  endIndex: number;
+};
+
+export type CommentPayload = {
+  content: string;
+  mentions: CommentMentionInput[];
+};
+
 export interface TaskComment {
   id: string;
+  taskId: string;
+  userId: string;
   content: string;
   createdAt: string;
   updatedAt: string;
-  user: {
-    id: string;
-    name: string;
-  };
+  user: CommentUser;
+  mentions: CommentMention[];
 }
 
 export interface CommentPagination {
   total: number;
   limit: number;
-  nextCursor: string;
+  nextCursor: string | null;
 }
 
 export interface GetTaskCommentsApiResponse {
@@ -24,19 +53,19 @@ export interface GetTaskCommentsApiResponse {
   pagination: CommentPagination;
 }
 
-interface CreateTaskCommentApiResponse {
+export interface CreateTaskCommentApiResponse {
   status: string;
   message: string;
   data: TaskComment;
 }
 
-interface UpdateTaskCommentApiResponse {
+export interface UpdateTaskCommentApiResponse {
   status: string;
   message: string;
   data: TaskComment;
 }
 
-interface DeleteTaskCommentApiResponse {
+export interface DeleteTaskCommentApiResponse {
   status: string;
   message: string;
 }
@@ -60,17 +89,16 @@ export async function getTaskComments(
   );
 }
 
+
 export async function createTaskComment(
   taskId: string,
-  content: string
+  payload: CommentPayload
 ) {
   return apiFetch<CreateTaskCommentApiResponse>(
     `/api/tasks/${taskId}/comments`,
     {
       method: "POST",
-      body: JSON.stringify({
-        content,
-      }),
+      body: JSON.stringify(payload),
     }
   );
 }
@@ -78,18 +106,17 @@ export async function createTaskComment(
 export async function updateTaskComment(
   taskId: string,
   commentId: string,
-  content: string
+  payload: CommentPayload
 ) {
   return apiFetch<UpdateTaskCommentApiResponse>(
     `/api/tasks/${taskId}/comments/${commentId}`,
     {
       method: "PATCH",
-      body: JSON.stringify({
-        content,
-      }),
+      body: JSON.stringify(payload),
     }
   );
 }
+
 
 export async function deleteTaskComment(
   taskId: string,

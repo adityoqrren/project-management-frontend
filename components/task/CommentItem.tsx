@@ -2,24 +2,90 @@
 
 import { useState } from "react";
 import { Pencil, Trash2 } from "lucide-react";
-import { TaskComment } from "@/lib/taskcomment";
+import { CommentPayload, TaskComment } from "@/lib/taskcomment";
 import { formatDateTimeStringLocal } from "@/utils/formatter";
+import MentionTextarea, { MentionDraft, MentionMember } from "./MentionTextArea";
+import MentionPopover from "./MentionPopover";
 
 interface CommentItemProps {
   comment: TaskComment;
   currentUserId?: string;
   canManageTask: boolean;
-  onUpdate: (commentId: string, content: string) => void;
+  members: MentionMember[];
+  onUpdate: (
+    commentId: string,
+    payload: CommentPayload
+  ) => void;
   onDelete: (commentId: string) => void;
   isUpdating: boolean;
   isDeleting: boolean;
   isReadOnly: boolean;
 }
 
+function renderCommentContent(comment: TaskComment) {
+  const mentions = [...comment.mentions].sort(
+    (a, b) => a.startIndex - b.startIndex
+  );
+
+  const elements: React.ReactNode[] = [];
+  let currentIndex = 0;
+
+  mentions.forEach((mention) => {
+    if (
+      mention.startIndex < currentIndex ||
+      mention.startIndex < 0 ||
+      mention.endIndex > comment.content.length ||
+      mention.endIndex <= mention.startIndex
+    ) {
+      return;
+    }
+
+    const mentionText = comment.content.slice(
+      mention.startIndex,
+      mention.endIndex
+    );
+
+    if (mentionText !== `@${mention.username}`) {
+      return;
+    }
+
+    if (mention.startIndex > currentIndex) {
+      elements.push(
+        <span key={`text-${currentIndex}`}>
+          {comment.content.slice(
+            currentIndex,
+            mention.startIndex
+          )}
+        </span>
+      );
+    }
+
+    elements.push(
+      <MentionPopover
+        key={mention.id}
+        mention={mention}
+      />
+    );
+
+    currentIndex = mention.endIndex;
+  });
+
+  if (currentIndex < comment.content.length) {
+    elements.push(
+      <span key={`text-${currentIndex}`}>
+        {comment.content.slice(currentIndex)}
+      </span>
+    );
+  }
+
+  return elements;
+}
+
 export default function CommentItem({
   comment,
   currentUserId,
   canManageTask,
+  members,
   onUpdate,
   onDelete,
   isUpdating,
@@ -28,22 +94,83 @@ export default function CommentItem({
 }: CommentItemProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [content, setContent] = useState(comment.content);
+  const [mentions, setMentions] = useState<MentionDraft[]>(
+    () =>
+      comment.mentions.map((mention) => ({
+        userId: mention.userId,
+        username: mention.username,
+        startIndex: mention.startIndex,
+        endIndex: mention.endIndex,
+      }))
+  );
 
   const isOwner = comment.user.id === currentUserId;
 
+  const handleStartEdit = () => {
+    setContent(comment.content);
+
+    setMentions(
+      comment.mentions.map((mention) => ({
+        userId: mention.userId,
+        username: mention.username,
+        startIndex: mention.startIndex,
+        endIndex: mention.endIndex,
+      }))
+    );
+
+    setIsEditing(true);
+  };
+
   const handleCancelEdit = () => {
     setContent(comment.content);
+
+    setMentions(
+      comment.mentions.map((mention) => ({
+        userId: mention.userId,
+        username: mention.username,
+        startIndex: mention.startIndex,
+        endIndex: mention.endIndex,
+      }))
+    );
+
     setIsEditing(false);
   };
 
   const handleSaveEdit = () => {
+    const leadingWhitespace =
+      content.length - content.trimStart().length;
+
     const trimmedContent = content.trim();
 
-    if (!trimmedContent || trimmedContent === comment.content) {
-      return;
+    if (!trimmedContent || isUpdating) return;
+
+    const payload: CommentPayload = {
+      content: trimmedContent,
+      mentions: mentions
+        .map((mention) => ({
+          userId: mention.userId,
+          startIndex: mention.startIndex - leadingWhitespace,
+          endIndex: mention.endIndex - leadingWhitespace,
+        }))
+        .filter(
+          (mention) =>
+            mention.startIndex >= 0 &&
+            mention.endIndex <= trimmedContent.length
+        ),
+    };
+
+    if (trimmedContent !== comment.content ||
+      JSON.stringify(payload.mentions) !==
+      JSON.stringify(
+        comment.mentions.map((mention) => ({
+          userId: mention.userId,
+          startIndex: mention.startIndex,
+          endIndex: mention.endIndex,
+        }))
+      )) {
+      onUpdate(comment.id, payload);
     }
 
-    onUpdate(comment.id, trimmedContent);
     setIsEditing(false);
   };
 
@@ -51,8 +178,14 @@ export default function CommentItem({
     <div className="border-b pb-5 last:border-b-0">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <p className="text-sm font-medium text-gray-900">
-            {comment.user.name}
+          <p>
+            <span className="text-sm font-medium text-gray-900">
+              {comment.user.name}
+            </span>
+          </p>
+
+          <p className="text-xs font-light text-gray-900">
+            @{comment.user.username}
           </p>
 
           <p className="mt-0.5 text-xs text-gray-400">
@@ -67,7 +200,7 @@ export default function CommentItem({
             {isOwner && (
               <button
                 type="button"
-                onClick={() => setIsEditing(true)}
+                onClick={handleStartEdit}
                 disabled={isUpdating || isDeleting}
                 className="
                   rounded-md
@@ -109,10 +242,18 @@ export default function CommentItem({
 
       {isEditing && !isReadOnly ? (
         <div className="mt-3">
-          <textarea
+
+          <MentionTextarea
             value={content}
-            onChange={(event) => setContent(event.target.value)}
+            mentions={mentions}
+            members={members}
+            onChange={(nextValue, nextMentions) => {
+              setContent(nextValue);
+              setMentions(nextMentions);
+            }}
+            placeholder="Edit your comment..."
             rows={3}
+            disabled={isUpdating}
             className="
               w-full
               resize-none
@@ -124,6 +265,7 @@ export default function CommentItem({
               focus:outline-none
               focus:ring-2
               focus:ring-blue-400
+              disabled:bg-gray-100
             "
           />
 
@@ -165,9 +307,9 @@ export default function CommentItem({
           </div>
         </div>
       ) : (
-        <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-gray-700">
-          {comment.content}
-        </p>
+        <div className="mt-3 whitespace-pre-wrap wrap-break-word text-sm leading-6 text-gray-700">
+          {renderCommentContent(comment)}
+        </div>
       )}
     </div>
   );

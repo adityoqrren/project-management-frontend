@@ -7,6 +7,7 @@ import TaskActivityHistory from "./TaskActivityHistory";
 
 interface TaskActivityTabsProps {
   taskId: string;
+  projectId: string;
   canManageTask: boolean;
   isReadOnly: boolean;
 }
@@ -15,6 +16,7 @@ type ActivityTab = "comments" | "history";
 
 export default function TaskActivityTabs({
   taskId,
+  projectId,
   canManageTask,
   isReadOnly,
 }: TaskActivityTabsProps) {
@@ -63,6 +65,7 @@ export default function TaskActivityTabs({
         {activeTab === "comments" && (
           <CommentsSection
             taskId={taskId}
+            projectId={projectId}
             canManageTask={canManageTask}
             isReadOnly={isReadOnly}
           />
