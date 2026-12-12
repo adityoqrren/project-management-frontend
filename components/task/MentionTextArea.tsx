@@ -171,25 +171,25 @@ export default function MentionTextarea({
 
     // Validate mention positions
 
-    console.log("Mention count:", nextMentions.length);
+    // console.log("Mention count:", nextMentions.length);
 
-    console.table(
-      nextMentions.map((mention) => {
-        const actual = nextValue.slice(
-          mention.startIndex,
-          mention.endIndex
-        );
+    // console.table(
+    //   nextMentions.map((mention) => {
+    //     const actual = nextValue.slice(
+    //       mention.startIndex,
+    //       mention.endIndex
+    //     );
 
-        return {
-          username: mention.username,
-          expected: `@${mention.username}`,
-          actual,
-          isValid: actual === `@${mention.username}`,
-          startIndex: mention.startIndex,
-          endIndex: mention.endIndex,
-        };
-      })
-    );
+    //     return {
+    //       username: mention.username,
+    //       expected: `@${mention.username}`,
+    //       actual,
+    //       isValid: actual === `@${mention.username}`,
+    //       startIndex: mention.startIndex,
+    //       endIndex: mention.endIndex,
+    //     };
+    //   })
+    // );
 
     onChange(nextValue, nextMentions);
 
