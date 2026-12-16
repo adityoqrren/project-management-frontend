@@ -126,17 +126,17 @@ export default function TasksTable({
               <th className="p-4 text-left">Start Date</th>
               <th className="p-4 text-left">Due Date</th>
               <th className="p-4 text-left">Priority</th>
-
-              <th className="p-4 text-left">
-                {mode === "active"
-                  ? "Status"
-                  : mode === "archived"
-                    ? "Archived At"
-                    : "Deleted At"}
-              </th>
+              <th className="p-4 text-left">Status</th>
 
               {mode !== "active" && (
-                <th className="w-16"></th>
+                <>
+                  <th className="p-4 text-left">
+                    {mode === "archived"
+                      ? "Archived At"
+                      : "Deleted At"}
+                  </th>
+                  <th className="w-16"></th>
+                </>
               )}
             </tr>
           </thead>

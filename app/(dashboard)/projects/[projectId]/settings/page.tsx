@@ -14,6 +14,7 @@ import ProjectFormDialog from "@/components/project/ProjectFormDialog";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { formatDateLocal } from "@/utils/formatter";
 import { useAuth } from "@/context/AuthContext";
+import ProjectOwnershipCard from "@/components/project/settings/ProjectOwnershipCard";
 
 
 export default function ProjectSettingsPage() {
@@ -191,6 +192,10 @@ export default function ProjectSettingsPage() {
             : () => setOpenEditDialog(true)
         }
       />
+
+      {!isArchived && (
+        <ProjectOwnershipCard projectId={projectId} />
+      )}
 
       <section className="border border-orange-200 rounded-xl p-6">
         <h2 className="text-lg font-semibold text-orange-600">

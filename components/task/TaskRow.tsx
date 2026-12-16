@@ -78,11 +78,11 @@ export default function TaskRow({
         <PriorityBadge priority={task.priority} />
       </td>
 
-      {mode === "active" ? (
-        <td className="p-4">
-          <TaskStatusBadge status={task.status} />
-        </td>
-      ) : (
+      <td className="p-4">
+        <TaskStatusBadge status={task.status} />
+      </td>
+
+      {mode !== "active" && (
         <>
           <td className="p-4 text-sm text-gray-600">
             {dateLabel ? formatDateLocal(dateLabel) : "-"}

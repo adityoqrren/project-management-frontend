@@ -28,6 +28,19 @@ export type ProjectStatistics = {
   done: number;
 };
 
+export type TransferProjectOwnershipResponse = {
+  status: string;
+  message: string;
+  data: {
+    projectId: string;
+    previousOwnerId: string;
+    previousOwnerMemberId: string;
+    newOwnerId: string;
+    newOwnerMemberId: string;
+    releasedTaskCount: number;
+  };
+};
+
 export async function getProjects(
   params?: GetProjectsParams
 ) {
@@ -220,6 +233,20 @@ export async function unarchiveProject(projectId: string) {
     `/api/projects/${projectId}/unarchive`,
     {
       method: "PATCH",
+    }
+  );
+}
+
+// Transfer ownership
+export async function transferProjectOwnership(
+  projectId: string,
+  memberId: string
+) {
+  return apiFetch<TransferProjectOwnershipResponse>(
+    `/api/projects/${projectId}/owner`,
+    {
+      method: "PATCH",
+      body: JSON.stringify({ memberId }),
     }
   );
 }
