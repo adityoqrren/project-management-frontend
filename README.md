@@ -1,26 +1,27 @@
 # TaskFlow – Frontend
 
-A modern task management application built to help teams organize projects, manage tasks, and collaborate more efficiently.
+TaskFlow is a web-based project and task management application designed to help teams organize their work, coordinate responsibilities, and track progress in one centralized workspace.
 
-TaskFlow provides a centralized workspace where users can manage projects, track task progress, assign responsibilities, and stay updated through real-time notifications.
+It provides tools for managing projects, assigning tasks, collaborating with team members, and monitoring project activities through real-time updates.
 
 ## Features
 
-- **Authentication** – Secure login and registration with JWT-based authentication.
-- **Project Management** – Create, organize, update, archive, and manage projects.
-- **Task Management** – Create tasks, assign members, update statuses, and track progress.
-- **Team Collaboration** – Manage project members and monitor team activities.
-- **Task Comments & Attachments** – Collaborate through comments and share supporting files.
-- **Notifications** – Receive updates about task assignments and project activities.
-- **Activity Logs** – Track important changes and activities within projects.
-- **Dashboard** – Get an overview of projects, tasks, and progress.
+- **Authentication** – Secure user authentication with JWT and HTTP-only cookies.
+- **Project Management** – Create, update, archive, restore, and manage projects, including team membership and ownership transfer.
+- **Task Management** – Create and organize tasks, assign team members, manage task statuses, and track progress.
+- **Team Collaboration** – Manage project members, distribute workloads, and monitor task distribution across the team.
+- **Comments & Mentions** – Discuss tasks through comments and mention project members to bring their attention to specific discussions.
+- **File Attachments** – Upload and share files related to tasks.
+- **Notifications** – Receive real-time updates about task assignments, mentions, and project activities.
+- **Activity Logs** – Keep track of important changes and activities within projects.
+- **Dashboard** – View project summaries, task statistics, and progress at a glance.
 
 ## Tech Stack
 
-- **Framework:** Next.js
+- **Framework:** Next.js (App Router)
 - **Language:** TypeScript
 - **Styling:** Tailwind CSS
-- **Data Fetching & State Management:** TanStack Query
+- **Data Fetching & Server State:** TanStack Query
 - **Real-time Communication:** WebSocket
 - **Authentication:** JWT with HTTP-only cookies
 
@@ -51,7 +52,7 @@ TaskFlow provides a centralized workspace where users can manage projects, track
    npm install
    ```
 
-4. Configure environment variables by creating a `.env.local` file:
+4. Create a `.env.local` file and configure the required environment variables:
 
    ```env
    NEXT_PUBLIC_API_URL=http://localhost:3000/api
@@ -78,10 +79,25 @@ src/
 └── types/          # TypeScript type definitions
 ```
 
+## Screenshots
+
+### Dashboard (Homepage)
+![Dashboard](public/screenshots/taskflow-homepage.png)
+
+### Project Detail
+![Projects](public/screenshots/taskflow-project-detail.png)
+
+### Project Tasks
+![Projects](public/screenshots/taskflow-project-tasks.png)
+
+### Task Details
+![Task Details](public/screenshots/taskflow-project-detail.png)
+
+
 ## Backend
 
-This frontend application communicates with the TaskFlow backend API, which handles authentication, project and task management, data persistence, and real-time events.
+TaskFlow Frontend communicates with a separate backend service responsible for API operations, authentication, data persistence, and real-time event processing.
 
 ## License
 
-This project is developed as a personal portfolio project.
+Developed as a personal portfolio project.
