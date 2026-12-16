@@ -91,7 +91,7 @@ src/
 ![Projects](public/screenshots/taskflow-project-tasks.png)
 
 ### Task Details
-![Task Details](public/screenshots/taskflow-project-detail.png)
+![Task Details](public/screenshots/taskflow-task-detail.png)
 
 
 ## Backend
