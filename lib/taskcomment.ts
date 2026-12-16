@@ -129,3 +129,15 @@ export async function deleteTaskComment(
     }
   );
 }
+
+export const COMMENT_EDIT_WINDOW_MS = 1 * 10 * 1000;
+
+export function isCommentEditExpired(createdAt: string): boolean {
+  const createdTime = new Date(createdAt).getTime();
+
+  if (!Number.isFinite(createdTime)) {
+    return true;
+  }
+
+  return Date.now() >= createdTime + COMMENT_EDIT_WINDOW_MS;
+}

@@ -2,10 +2,12 @@
 
 import { useState } from "react";
 import { Pencil, Trash2 } from "lucide-react";
-import { CommentPayload, TaskComment } from "@/lib/taskcomment";
+import { CommentPayload, isCommentEditExpired, TaskComment } from "@/lib/taskcomment";
 import { formatDateTimeStringLocal } from "@/utils/formatter";
 import MentionTextarea, { MentionDraft, MentionMember } from "./MentionTextArea";
 import MentionPopover from "./MentionPopover";
+import { useCommentEditRestriction } from "@/hooks/useCommentEditRestriction";
+import { ToastType, useToast } from "@/context/ToastContext";
 
 interface CommentItemProps {
   comment: TaskComment;
@@ -104,7 +106,13 @@ export default function CommentItem({
       }))
   );
 
+  const {showToast} = useToast();
+
   const isOwner = comment.user.id === currentUserId;
+
+  const isEditExpired = useCommentEditRestriction(
+    comment.createdAt
+  );
 
   const handleStartEdit = () => {
     setContent(comment.content);
@@ -137,6 +145,11 @@ export default function CommentItem({
   };
 
   const handleSaveEdit = () => {
+    if (isEditing && isCommentEditExpired(comment.createdAt)) {
+      showToast("The comment editing period has expired.", ToastType.error);
+      return;
+    }
+
     const leadingWhitespace =
       content.length - content.trimStart().length;
 
@@ -197,7 +210,7 @@ export default function CommentItem({
         {(isOwner || canManageTask) && !isEditing && !isReadOnly && (
           <div className="flex shrink-0 items-center gap-1">
             {/** only owner comment can edit */}
-            {isOwner && (
+            {isOwner && !isEditExpired && (
               <button
                 type="button"
                 onClick={handleStartEdit}
