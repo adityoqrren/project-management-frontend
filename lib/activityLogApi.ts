@@ -6,6 +6,8 @@ type TaskActivityType =
   | "task.updated"
   | "task.assigned"
   | "task.completed"
+  | "task.archived"
+  | "task.unarchived"
   | "task.deleted"
   | "task.attachment.added"
   | "task.attachment.deleted"
