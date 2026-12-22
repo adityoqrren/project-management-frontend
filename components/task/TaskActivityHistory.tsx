@@ -71,6 +71,32 @@ function getActivityDescription(
         </>
       );
 
+    case "task.archived":
+      return (
+        <>
+          <span className="font-medium text-gray-700">
+            {activity.actorName}
+          </span>{" "}
+          archived task{" "}
+          <span className="font-medium text-gray-700">
+            {activity.taskTitle}
+          </span>
+        </>
+      );
+
+    case "task.unarchived":
+      return (
+        <>
+          <span className="font-medium text-gray-700">
+            {activity.actorName}
+          </span>{" "}
+          unarchived task{" "}
+          <span className="font-medium text-gray-700">
+            {activity.taskTitle}
+          </span>
+        </>
+      );
+
     case "task.deleted":
       return (
         <>
@@ -185,8 +211,16 @@ export default function TaskActivityHistory({
     enabled: !!taskId,
   });
 
-  const activities =
-    data?.pages.flatMap((page) => page.data) ?? [];
+  // filter activities. if type can be handled, skip it
+  const activities = (
+    data?.pages.flatMap((page) => page.data) ?? []
+  ).flatMap((activity) => {
+    const description = getActivityDescription(activity);
+
+    return description
+      ? [{ ...activity, description }]
+      : [];
+  });
 
   return (
     <section>
